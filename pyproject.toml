@@ -1,0 +1,53 @@
+[project]
+name = "alfred-mvp"
+version = "0.1.0"
+description = "Safe, approval-controlled Alfred scaffold"
+requires-python = ">=3.11"
+packages = ["alfred"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+tts = ["kokoro-onnx>=0.3.0", "onnxruntime>=1.18.0", "soundfile>=0.12.0", "numpy>=1.24.0"]
+stt = ["faster-whisper>=1.2.0", "ctranslate2>=4.0.0", "av>=11.0.0"]
+wakeword = ["pvporcupine>=4.0.0", "pyaudio>=0.2.14"]
+intent = ["anthropic>=0.30"]
+executor = ["requests>=2.31.0", "psutil>=5.9.0", "anthropic>=0.30"]
+mcp = []  # No Python deps - uses npx to run MCP servers
+voice = ["faster-whisper>=1.2.0", "ctranslate2>=4.0.0", "av>=11.0.0", "pvporcupine>=4.0.0", "pyaudio>=0.2.14", "kokoro-onnx>=0.3.0", "onnxruntime>=1.18.0", "soundfile>=0.12.0", "numpy>=1.24.0"]
+full_voice = ["faster-whisper>=1.2.0", "ctranslate2>=4.0.0", "av>=11.0.0", "pvporcupine>=4.0.0", "pyaudio>=0.14", "kokoro-onnx>=0.3.0", "onnxruntime>=1.18.0", "soundfile>=0.12.0", "numpy>=1.24.0", "anthropic>=0.30", "requests>=2.31.0", "psutil>=5.9.0"]
+
+# Multi-model router connectors
+router = [
+    "anthropic>=0.30",
+    "openai>=1.30",
+    "google-generativeai>=0.7",
+    "httpx>=0.27",
+]
+
+# Email (Gmail IMAP/SMTP with async support)
+email = [
+    "aiosmtplib>=2.0",
+    "aioimaplib>=0.9",
+]
+
+# Scheduling (timezone-aware, cron-like)
+scheduling = [
+    "apscheduler>=3.10",
+    "pytz>=2024.1",
+]
+
+# Full stack: router + email + scheduling
+full = [
+    "anthropic>=0.30",
+    "openai>=1.30",
+    "google-generativeai>=0.7",
+    "httpx>=0.27",
+    "aiosmtplib>=2.0",
+    "aioimaplib>=0.9",
+    "apscheduler>=3.10",
+    "pytz>=2024.1",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["alfred*"]

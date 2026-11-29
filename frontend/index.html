@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alfred — Conversation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./shared.css">
+<script type="importmap">
+{
+  "imports": {
+    "./app.js": "./app.js",
+    "./chat.js": "./chat.js",
+    "./neural-network.js": "./neural-network.js",
+    "./api.js": "./api.js",
+    "./events.js": "./events.js"
+  }
+}
+</script>
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<div class="ambient" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <i class="mark" aria-hidden="true"></i>
+    <span>ALFRED</span>
+  </div>
+  <nav class="nav" role="tablist" aria-label="Main navigation">
+    <button class="active" role="tab" aria-selected="true" data-view="chat">Chat</button>
+    <button role="tab" aria-selected="false" data-view="workflow">Workflow</button>
+    <button role="tab" aria-selected="false" data-view="agents">Agents</button>
+    <button role="tab" aria-selected="false" data-view="systems">Systems</button>
+  </nav>
+  <div class="top-status" aria-live="polite">
+    <span class="status-dot" aria-hidden="true"></span>
+    <span id="connectionStatus">Alfred online</span>
+  </div>
+</header>
+
+<main class="screen" role="main">
+  <!-- Chat View (Home) -->
+  <section id="home" class="tab-panel active" role="tabpanel" aria-labelledby="chat-tab">
+    <!-- Chat view will be mounted here by app.js -->
+  </section>
+
+  <!-- Workflow View -->
+  <section id="workflow" class="tab-panel" role="tabpanel" aria-labelledby="workflow-tab">
+    <div class="panel-head">
+      <h2>Live knowledge tree</h2>
+      <span>Which agents Alfred's real plan touches</span>
+    </div>
+    <div class="constellation">
+      <svg viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
+        <line class="link" x1="50%" y1="50%" x2="16%" y2="20%"/>
+        <line class="link" x1="50%" y1="50%" x2="46%" y2="14%"/>
+        <line class="link" x1="50%" y1="50%" x2="84%" y2="20%"/>
+        <line class="link" x1="50%" y1="50%" x2="91%" y2="50%"/>
+        <line class="link" x1="50%" y1="50%" x2="83%" y2="86%"/>
+        <line class="link" x1="50%" y1="50%" x2="46%" y2="91%"/>
+        <line class="link" x1="50%" y1="50%" x2="17%" y2="85%"/>
+        <line class="link" x1="50%" y1="50%" x2="9%" y2="50%"/>
+      </svg>
+      <div class="hub">ALFRED<br><small>orchestrator</small></div>
+      <div id="node-0" class="agent-node a0"><b>Research</b><small>idle</small></div>
+      <div id="node-1" class="agent-node a1"><b>Data</b><small>idle</small></div>
+      <div id="node-2" class="agent-node a2"><b>Comms</b><small>idle</small></div>
+      <div id="node-3" class="agent-node a3"><b>Operations</b><small>idle</small></div>
+      <div id="node-4" class="agent-node a4"><b>Planning</b><small>idle</small></div>
+      <div id="node-5" class="agent-node a5"><b>Writer</b><small>idle</small></div>
+      <div id="node-6" class="agent-node a6"><b>Security</b><small>idle</small></div>
+      <div id="node-7" class="agent-node a7"><b>QA</b><small>idle</small></div>
+    </div>
+    <div class="testbar">
+      <input id="workflowInput" placeholder="Test a multi-agent request...">
+      <button class="btn btn-primary" onclick="runWorkflowTest()">Start swarm test</button>
+    </div>
+  </section>
+
+  <!-- Agents View -->
+  <section id="agents" class="tab-panel" role="tabpanel" aria-labelledby="agents-tab">
+    <div class="panel-head">
+      <h2>Agent roster</h2>
+      <span>Specialists reporting to Alfred</span>
+    </div>
+    <div class="rows" id="agentRows"></div>
+  </section>
+
+  <!-- Systems View -->
+  <section id="systems" class="tab-panel" role="tabpanel" aria-labelledby="systems-tab">
+    <div class="panel-head">
+      <h2>Systems</h2>
+      <span>External connections</span>
+    </div>
+    <div class="systems" id="systemsGrid"></div>
+  </section>
+
+  <!-- Email View (lazy loaded) -->
+  <section id="email" class="tab-panel" role="tabpanel" aria-labelledby="email-tab"></section>
+
+  <!-- Briefings View (lazy loaded) -->
+  <section id="briefings" class="tab-panel" role="tabpanel" aria-labelledby="briefings-tab"></section>
+</main>
+
+<!-- Voice Gate Overlay -->
+<div class="voice-gate hidden" id="voiceGate" role="dialog" aria-modal="true" aria-labelledby="voiceGateTitle">
+  <div class="voice-gate-card">
+    <div class="brand" style="justify-content:center"><i class="mark"></i> ALFRED</div>
+    <h2 id="voiceGateTitle">Wake Alfred's voice</h2>
+    <p>Tap once to allow Alfred to greet you and speak every response aloud. This is required by your browser's audio policy.</p>
+    <button class="btn btn-primary btn-lg" id="enableVoiceBtn">Enable Alfred's voice</button>
+  </div>
+</div>
+
+<!-- Inline styles for legacy views (Workflow, Agents, Systems) -->
+<style>
+/* Ambient background */
+.ambient{position:fixed;inset:0;z-index:-2;background:radial-gradient(circle at 50% 40%,#17351d 0,#08100a 25%,#050706 63%)}
+.ambient:before{content:"";position:absolute;inset:-30%;background:conic-gradient(from 40deg,#baff6300,#baff6310,#45e68a04,#baff6300);animation:ambientSpin 24s linear infinite}
+@keyframes ambientSpin{to{transform:rotate(360deg)}}
+
+/* Topbar */
+.topbar{height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;border-bottom:1px solid #baff6319;background:#05070672;backdrop-filter:blur(16px);position:sticky;top:0;z-index:100}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.18em;font-size:13px;color:var(--text)}
+.mark{width:24px;height:24px;border-radius:50%;border:1px solid var(--green);box-shadow:0 0 25px #baff6366;position:relative}
+.mark:after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--green)}
+
+/* Navigation */
+.nav{display:flex;gap:5px}
+.nav button{background:transparent;color:var(--muted);border:0;padding:8px 11px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:500;transition:all var(--transition-fast)}
+.nav button:hover{color:var(--green);background:#baff6310}
+.nav button.active{color:var(--green);background:#baff6310}
+.nav button[aria-selected="true"]{color:var(--green);background:#baff6310}
+
+.top-status{color:var(--muted);font-size:11px;display:flex;align-items:center;gap:7px}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green);animation:pulse 2s ease-in-out infinite}
+
+/* Screen layout */
+.screen{height:calc(100vh - 66px);position:relative;overflow:hidden}
+.tab-panel{display:none;height:100%;overflow:auto;padding:30px;max-width:1200px;margin:auto}
+.tab-panel.active{display:block}
+
+.panel-head{display:flex;justify-content:space-between;align-items:end;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:18px}
+.panel-head h2{margin:0;font-size:22px;font-weight:700}
+.panel-head span{color:var(--muted);font-size:11px}
+
+/* Constellation (Workflow) */
+.constellation{position:relative;height:calc(100vh - 170px);min-height:470px;border:1px solid #baff6325;border-radius:18px;background:#071008aa;overflow:hidden}
+.constellation svg{position:absolute;inset:0;width:100%;height:100%}
+.link{stroke:#baff6355;stroke-width:1;stroke-dasharray:5 8;animation:dash 8s linear infinite}
+.link.live{stroke:var(--green);stroke-width:2;filter:drop-shadow(0 0 5px var(--green))}
+@keyframes dash{to{stroke-dashoffset:-100}}
+.hub,.agent-node{position:absolute;border-radius:50%;display:grid;place-items:center;text-align:center}
+.hub{left:50%;top:50%;transform:translate(-50%,-50%);width:130px;height:130px;border:1px solid var(--green);background:#baff6315;color:var(--green);box-shadow:0 0 50px #baff6340;font-weight:900;font-size:13px}
+.hub small{display:block;font-weight:400;font-size:10px;opacity:.8}
+.agent-node{width:82px;height:82px;border:1px solid #baff6355;background:#0d170f;color:#d8f4cc;font-size:10px;transition:all .3s}
+.agent-node b{font-size:10px;font-weight:700}
+.agent-node small{display:block;font-weight:400;font-size:9px;opacity:.7}
+.agent-node.working{border-color:var(--green);box-shadow:0 0 28px #baff6355;color:var(--green);animation:nodePulse 1.1s infinite}
+.agent-node.done{border-color:var(--green2);background:#14311e}
+@keyframes nodePulse{50%{transform:scale(1.08)}}
+.a0{left:12%;top:12%}
+.a1{left:42%;top:6%}
+.a2{right:12%;top:12%}
+.a3{right:5%;top:45%}
+.a4{right:16%;bottom:9%}
+.a5{left:42%;bottom:5%}
+.a6{left:13%;bottom:10%}
+.a7{left:4%;top:45%}
+
+.testbar{display:flex;gap:8px;margin-top:14px}
+.testbar input{flex:1;background:#091009;border:1px solid var(--line);padding:11px;border-radius:8px;color:var(--text);font-size:13px}
+.testbar input:focus{outline:none;border-color:var(--green)}
+
+/* Agents */
+.rows{display:grid;gap:10px}
+.row{display:flex;justify-content:space-between;padding:15px;border:1px solid var(--line);border-radius:10px;background:#091009}
+.row b{color:var(--green)}
+.row small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.connected{color:var(--green);font-size:11px}
+.connected.idle{color:var(--muted)}
+
+/* Systems */
+.systems{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.system{padding:18px;border:1px solid var(--line);border-radius:10px;background:#091009;transition:all var(--transition-fast)}
+.system:hover{border-color:var(--green);background:#0a150f}
+.system b{display:block;margin-bottom:8px;font-size:14px}
+.system .connected{font-size:12px}
+
+/* Voice gate */
+.voice-gate{position:fixed;inset:0;z-index:500;display:grid;place-items:center;background:#020403d9;backdrop-filter:blur(12px);padding:22px}
+.voice-gate.hidden{display:none}
+.voice-gate-card{width:min(420px,100%);text-align:center;background:var(--panel-elevated);border:1px solid var(--green);border-radius:18px;padding:30px;box-shadow:var(--shadow-lg), var(--shadow-glow)}
+.voice-gate-icon{width:64px;height:64px;margin:0 auto 16px;border-radius:50%;background:var(--green-glow);border:2px solid var(--green);display:grid;place-items:center;font-size:24px;color:var(--green);animation:pulse 2s ease-in-out infinite}
+.voice-gate-title{margin:0 0 8px;font-size:24px;font-weight:800}
+.voice-gate-text{color:var(--muted);line-height:1.55;margin-bottom:24px}
+
+/* Responsive */
+@media(max-width:700px){
+  .topbar{padding:0 14px}
+  .nav button{padding:7px 6px;font-size:10px}
+  .nav button:nth-child(n+3){display:none}
+  .top-status{display:none}
+  .screen{padding:0}
+  .tab-panel{padding:18px}
+  .constellation{min-height:570px}
+  .agent-node{width:66px;height:66px;font-size:9px}
+  .systems{grid-template-columns:repeat(2,1fr)}
+  .hub{width:100px;height:100px;font-size:11px}
+}
+
+/* Neural canvas container for chat view */
+.neural-canvas-container{position:relative;width:100%;aspect-ratio:1;max-width:480px;max-height:480px;min-width:280px;min-height:280px;margin:0 auto 20px}
+.neural-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+
+/* Hidden utility */
+.hidden{display:none !important}
+</style>
+
+<script>
+// Legacy compatibility for workflow/agents/systems tabs
+const agentData=[['Research Agent','Market and context'],['Data Agent','Metrics and finance'],['Comms Agent','Inbox and conversations'],['Operations Agent','Tasks and systems'],['Planning Agent','Structure and priorities'],['Writer Agent','Final synthesis'],['Security Agent','Permissions and risk'],['QA Agent','Checks and evidence']];
+
+function buildAgents(){
+  document.querySelector('#agentRows').innerHTML=agentData.map((a,i)=>`<div class="row"><span><b>${a[0]}</b><br><small>${a[1]}</small></span><span id="row-status-${i}" class="connected idle">Idle</span></div>`).join('');
+}
+buildAgents();
+
+const systemsData=['Slack','GitHub','Jira','Gmail','Stripe','Calendar','Notion','HubSpot'];
+document.querySelector('#systemsGrid').innerHTML=systemsData.map(s=>`<div class="system"><b>${s}</b><span class="connected">○ Simulated · not connected</span></div>`).join('');
+
+function runWorkflowTest(){
+  const input=document.querySelector('#workflowInput');
+  const text=input.value.trim();
+  if(!text) return;
+  if(window.alfredApp?.chatView){
+    window.alfredApp.switchView('chat');
+    window.alfredApp.chatView.focus();
+    setTimeout(()=>{
+      window.alfredApp.chatView.refs.composerInput.value=text;
+      window.alfredApp.chatView.refs.composerInput.dispatchEvent(new Event('input'));
+      window.alfredApp.chatView.refs.composerForm.dispatchEvent(new Event('submit'));
+    },100);
+  }
+  input.value='';
+}
+
+// Expose for inline handlers
+window.buildAgents=buildAgents;
+window.runWorkflowTest=runWorkflowTest;
+</script>
+</body>
+</html>

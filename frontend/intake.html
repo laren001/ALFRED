@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unfazed Atelier - test the intake chat</title>
+<style>
+:root{color-scheme:dark light;--bg:#0b1210;--fg:#e8efe9;--card:#13201b;--me:#1f4d3a;--line:#2a3b34}
+@media (prefers-color-scheme:light){:root{--bg:#f4f0e8;--fg:#1a1a1a;--card:#fff;--me:#cfe6d9;--line:#cfc8b8}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;height:100vh}
+header{padding:14px 16px;border-bottom:1px solid var(--line);font-weight:700}
+header small{display:block;font-weight:400;opacity:.7}
+#log{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:80%;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);white-space:pre-wrap}
+.me{align-self:flex-end;background:var(--me)}
+#bar{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+#t{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit}
+button{padding:10px 16px;border-radius:10px;border:0;background:#1f4d3a;color:#fff;font:inherit;cursor:pointer}
+</style></head><body>
+<header>Unfazed Atelier<small>Test page: you play the customer. Nothing is sent or paid.</small></header>
+<div id="log"></div>
+<div id="bar"><input id="t" placeholder="Type as the customer..." autocomplete="off"><button id="b">Send</button></div>
+<script>
+const sid=(self.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Math.random()).slice(2);
+const log=document.getElementById('log'),t=document.getElementById('t');
+function add(text,me){const d=document.createElement('div');d.className='m'+(me?' me':'');d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight}
+async function send(){const v=t.value.trim();if(!v)return;t.value='';add(v,true);
+ try{const r=await fetch('/api/intake',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session:sid,message:v})});
+  const d=await r.json();add(d.reply||'(no reply)',false);if(d.done&&d.lead)add('[For Laren] New enquiry: '+d.lead.name+', '+d.lead.item+', size '+d.lead.size,false)}
+ catch(e){add('Could not reach the server.',false)}}
+document.getElementById('b').onclick=send;t.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+add('Hi, say something to start, for example: I want a tee',false);
+</script></body></html>
